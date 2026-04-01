@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      display: flex;
+      background: #f3f4f6;
+    }
+
+    .sidebar {
+      width: 220px;
+      background: #1f2937;
+      color: white;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 0;
+      position: fixed;
+    }
+
+    .sidebar h2 {
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 1.5rem;
+      font-weight: bold;
+    }
+
+    .sidebar a {
+      color: white;
+      padding: 12px 20px;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background 0.2s;
+    }
+
+    .sidebar a:hover {
+      background: #374151;
+    }
+
+    .main {
+      margin-left: 220px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .header-title {
+      font-weight: bold;
+      font-size: 1.5rem;
+    }
+
+    .filtro-periodo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      justify-content: flex-end;
+    }
+
+    .filtro-periodo label {
+      font-weight: bold;
+    }
+
+    .filtro-periodo select,
+    .filtro-periodo input,
+    .filtro-periodo button {
+      padding: 6px 10px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      background: white;
+      cursor: pointer;
+    }
+
+    .cards {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      flex: 1;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+      text-align: center;
+    }
+
+    .card h1 {
+      margin: 0;
+      font-size: 2rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px 30px;
+      margin-bottom: 20px;
+    }
+
+    .chart-box {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+      height: 300px;
+    }
+
+    .chart-box.full {
+      grid-column: span 2;
+      height: 400px;
+    }
+
+    .chart-title {
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .tabelas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    th,
+    td {
+      padding: 8px 12px;
+      text-align: left;
+    }
+
+    th {
+      background: #166534;
+      color: white;
+    }
+
+    tr:nth-child(even) {
+      background: #f3f4f6;
+    }
+
+    .progress-bar-container {
+      background: #e5e7eb;
+      border-radius: 6px;
+      overflow: hidden;
+      height: 12px;
+      margin-top: 4px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="sidebar">
+    <h2>The Leap</h2>
+    <a href="dashboard.html"><i class="fas fa-home"></i>Dashboard</a>
+    <a href="leads.html"><i class="fas fa-users"></i>Leads</a>
+    <a href="configuracoes.html"><i class="fas fa-cog"></i>Configurações</a>
+    <a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i>Logout</a>
+  </div>
+
+  <div class="main">
+    <div class="header">
+      <div class="header-title">Dashboard</div>
+      <div class="filtro-periodo">
+        <label for="periodo">Período:</label>
+        <select id="periodo">
+          <option value="7">Últimos 7 dias</option>
+          <option value="30" selected>Últimos 30 dias</option>
+          <option value="custom">Personalizado</option>
+        </select>
+        <input type="date" id="dataInicio" style="display:none;">
+        <input type="date" id="dataFim" style="display:none;">
+        <button id="aplicarFiltro" style="display:none;">Aplicar</button>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <h3>Total de Leads</h3>
+        <h1 id="totalLeads">0</h1>
+      </div>
+      <div class="card">
+        <h3>UTMs Capturadas</h3>
+        <h1 id="utmCapturadas">0%</h1>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="chart-box">
+        <div class="chart-title">Leads por Dia (First Touch)</div>
+        <canvas id="leadsPorDia"></canvas>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">Leads por Source (First Touch)</div>
+        <canvas id="leadsPorSource"></canvas>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">Leads por Campanha (First Touch)</div>
+        <canvas id="leadsPorCampanha"></canvas>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">Leads por Campanha (Last Touch)</div>
+        <canvas id="leadsPorCampanhaLast"></canvas>
+      </div>
+      <div class="chart-box full">
+        <div class="chart-title">Comparativo First Touch vs Last Touch (Sources por Dia)</div>
+        <canvas id="comparativoTouch"></canvas>
+      </div>
+    </div>
+
+    <div class="tabelas">
+      <div>
+        <h3>Top Campanhas (First Touch)</h3>
+        <table id="topCampanhasFirst">
+          <thead>
+            <tr>
+              <th>Campanha</th>
+              <th>Leads</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div>
+        <h3>Top Campanhas (Last Touch)</h3>
+        <table id="topCampanhasLast">
+          <thead>
+            <tr>
+              <th>Campanha</th>
+              <th>Leads</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getFirestore, collection, getDocs, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA98L4ZllE6uQTblveDqBz0Pk4YRgcNiV0",
+      authDomain: "the-leap-7fec0.firebaseapp.com",
+      projectId: "the-leap-7fec0"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let todosLeads = [];
+    let chartInstances = {};
+
+    const paletaCores = [
+      "#166534", "#4ade80", "#65a30d", "#a3e635", "#16a34a",
+      "#22c55e", "#15803d", "#4d7c0f", "#84cc16", "#3f6212"
+    ];
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) window.location.href = "login.html";
+      else {
+        await carregarTodosLeads(user);
+        aplicarFiltro();
+      }
+    });
+
+    window.logout = function () {
+      signOut(auth).then(() => { window.location.href = "login.html"; });
+    };
+
+    async function carregarTodosLeads(user) {
+      const userId = user.email.toLowerCase();
+      const userDoc = await getDoc(doc(db, "user", userId));
+      if (!userDoc.exists()) return;
+      const cliente = userDoc.data().cliente;
+      const querySnapshot = await getDocs(collection(db, cliente));
+      todosLeads = querySnapshot.docs.map(docItem => docItem.data());
+    }
+
+    const periodoSelect = document.getElementById("periodo");
+    const dataInicio = document.getElementById("dataInicio");
+    const dataFim = document.getElementById("dataFim");
+    const btnAplicar = document.getElementById("aplicarFiltro");
+
+    periodoSelect.addEventListener("change", () => {
+      if (periodoSelect.value === "custom") {
+        dataInicio.style.display = "inline";
+        dataFim.style.display = "inline";
+        btnAplicar.style.display = "inline";
+      } else {
+        dataInicio.style.display = "none";
+        dataFim.style.display = "none";
+        btnAplicar.style.display = "none";
+        aplicarFiltro();
+      }
+    });
+
+    btnAplicar.addEventListener("click", aplicarFiltro);
+
+    function aplicarFiltro() {
+      let leadsFiltrados = [...todosLeads];
+      let inicio = null;
+      let fim = null;
+
+      if (periodoSelect.value === "custom") {
+        if (dataInicio.value) inicio = new Date(dataInicio.value);
+        if (dataFim.value) fim = new Date(dataFim.value);
+      } else {
+        fim = new Date();
+        inicio = new Date();
+        inicio.setDate(fim.getDate() - Number(periodoSelect.value) + 1);
+      }
+
+      if (inicio && fim) {
+        fim.setHours(23, 59, 59, 999);
+        leadsFiltrados = leadsFiltrados.filter(l => l.createdAt && new Date(Number(l.createdAt)) >= inicio && new Date(Number(l.createdAt)) <= fim);
+      }
+
+      atualizarDashboard(leadsFiltrados);
+    }
+
+    function atualizarDashboard(leads) {
+      const total = leads.length;
+      const utmCount = leads.filter(l => l.utm_source).length;
+      document.getElementById("totalLeads").innerText = total;
+      document.getElementById("utmCapturadas").innerText = total ? Math.round((utmCount / total) * 100) + "%" : "0%";
+
+      const porDia = {}, porSource = {}, porCampanhaFT = {}, porCampanhaLT = {};
+      const firstTouchDia = {}, lastTouchDia = {};
+
+      leads.forEach(l => {
+        const date = l.createdAt ? new Date(Number(l.createdAt)).toLocaleDateString() : "sem data";
+        porDia[date] = (porDia[date] || 0) + 1;
+        porSource[l.utm_source || "outros"] = (porSource[l.utm_source || "outros"] || 0) + 1;
+        porCampanhaFT[l.utm_campaign || "outros"] = (porCampanhaFT[l.utm_campaign || "outros"] || 0) + 1;
+        if (l.fc_utm_campaign) porCampanhaLT[l.fc_utm_campaign] = (porCampanhaLT[l.fc_utm_campaign] || 0) + 1;
+
+        firstTouchDia[date] = (firstTouchDia[date] || 0) + 1;
+        if (l.fc_utm_source) lastTouchDia[date] = (lastTouchDia[date] || 0) + 1;
+      });
+
+      gerarGrafico("leadsPorDia", porDia, "bar", paletaCores);
+      gerarGrafico("leadsPorSource", porSource, "bar", paletaCores);
+      gerarGrafico("leadsPorCampanha", porCampanhaFT, "bar", paletaCores);
+      gerarGrafico("leadsPorCampanhaLast", porCampanhaLT, "bar", paletaCores);
+
+      const labelsDia = Array.from(new Set([...Object.keys(firstTouchDia), ...Object.keys(lastTouchDia)]));
+      const firstData = labelsDia.map(d => firstTouchDia[d] || 0);
+      const lastData = labelsDia.map(d => lastTouchDia[d] || 0);
+
+      if (chartInstances.comparativoTouch) chartInstances.comparativoTouch.destroy();
+      chartInstances.comparativoTouch = new Chart(document.getElementById("comparativoTouch"), {
+        type: "bar",
+        data: {
+          labels: labelsDia,
+          datasets: [
+            { label: "First Touch", data: firstData, backgroundColor: paletaCores[0] },
+            { label: "Last Touch", data: lastData, backgroundColor: paletaCores[1] }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: true } },
+          scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { display: false } } }
+        }
+      });
+
+      popularTabela("topCampanhasFirst", porCampanhaFT);
+      popularTabela("topCampanhasLast", porCampanhaLT);
+    }
+
+    function gerarGrafico(id, dados, tipo, cores) {
+      if (chartInstances[id]) chartInstances[id].destroy();
+      const keys = Object.keys(dados);
+      const values = Object.values(dados);
+      const colors = cores.slice(0, keys.length);
+      chartInstances[id] = new Chart(document.getElementById(id), {
+        type: tipo,
+        data: { labels: keys, datasets: [{ label: "Leads", data: values, backgroundColor: colors, borderRadius: 4 }] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { enabled: true } },
+          scales: { x: { grid: { display: false } }, y: { grid: { display: false }, beginAtZero: true } }
+        }
+      });
+    }
+
+    function popularTabela(idTabela, dados) {
+      const tbody = document.getElementById(idTabela).querySelector("tbody");
+      tbody.innerHTML = "";
+      const items = Object.entries(dados).sort((a, b) => b[1] - a[1]);
+      const max = Math.max(...items.map(i => i[1]), 1);
+      items.forEach(([key, val], idx) => {
+        const cor = paletaCores[idx % paletaCores.length];
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${key}</td>
+          <td>
+            ${val} 
+            <div class="progress-bar-container">
+              <div class="progress-bar" style="width:${(val / max) * 100}%; background-color:${cor}"></div>
+            </div>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+  </script>
+</body>
+
+</html>

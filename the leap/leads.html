@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Leads</title>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      display: flex;
+      background: #f3f4f6;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 220px;
+      background: #1f2937;
+      color: white;
+      height: 100vh;
+      position: fixed;
+      padding: 20px 0;
+    }
+
+    .sidebar a {
+      display: block;
+      padding: 12px 20px;
+      color: white;
+      text-decoration: none;
+    }
+
+    .sidebar a:hover {
+      background: #374151;
+    }
+
+    /* MAIN */
+    .main {
+      margin-left: 220px;
+      padding: 20px;
+      width: 100%;
+    }
+
+    /* GRID */
+    .top-grid {
+      display: grid;
+      grid-template-columns: 1fr 260px;
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+
+    /* FILTROS */
+    .filtro-box {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* AGORA UM EMBAIXO DO OUTRO */
+    .filtros-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* LINHA DO FILTRO */
+    .filtro-item {
+      display: grid;
+      grid-template-columns: 1fr 1fr 40px;
+      gap: 8px;
+      align-items: center;
+      background: #f9fafb;
+      padding: 8px;
+      border-radius: 8px;
+    }
+
+    /* INPUTS */
+    .filtro-item select,
+    .filtro-item input {
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+      background: white;
+    }
+
+    /* BOTÃO REMOVER */
+    .filtro-item button {
+      background: #ef4444;
+      color: white;
+      border-radius: 6px;
+      border: none;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .filtro-item button:hover {
+      background: #dc2626;
+    }
+
+    /* DATA */
+    .filtros-grid select,
+    .filtros-grid input[type="date"] {
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+    }
+
+    /* AÇÕES */
+    .filtro-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 5px;
+    }
+
+    button {
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .primary {
+      background: #166534;
+      color: white;
+    }
+
+    .secondary {
+      background: #e5e7eb;
+    }
+
+    /* EXPORT */
+    .export-box {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* TABLE */
+    .table-container {
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+    }
+
+    th {
+      background: #166534;
+      color: white;
+    }
+
+    /* MENU COLUNAS */
+    .config-btn {
+      position: absolute;
+      right: 15px;
+      top: 15px;
+      cursor: pointer;
+      font-size: 18px;
+    }
+
+    .config-menu {
+      position: absolute;
+      right: 15px;
+      top: 45px;
+      width: 260px;
+      max-height: 320px;
+      overflow-y: auto;
+      background: white;
+      border-radius: 12px;
+      padding: 15px;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    .config-menu h4 {
+      margin: 10px 0 5px;
+      font-size: 0.85rem;
+      color: #6b7280;
+    }
+
+    .config-menu label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .config-menu label:hover {
+      background: #f3f4f6;
+    }
+
+    /* PAGINAÇÃO */
+    .pagination {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      padding: 10px;
+    }
+
+    .pagination button.active {
+      background: #166534;
+      color: white;
+    }
+
+    th.sortable {
+      cursor: pointer;
+    }
+
+    th.sortable::after {
+      content: " ⇅";
+      font-size: 0.8rem;
+      color: #d1d5db;
+    }
+
+    th.sorted-asc::after {
+      content: " ↑";
+    }
+
+    th.sorted-desc::after {
+      content: " ↓";
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="sidebar">
+    <h2>The Leap</h2>
+    <a href="dashboard.html"><i class="fas fa-home"></i>Dashboard</a>
+    <a href="leads.html"><i class="fas fa-users"></i>Leads</a>
+    <a href="configuracoes.html"><i class="fas fa-cog"></i>Configurações</a>
+    <a href="#" onclick="logout()"><i class="fas fa-sign-out-alt"></i>Logout</a>
+  </div>
+
+  <div class="main">
+
+    <div class="top-grid">
+
+      <!-- FILTROS -->
+      <div class="filtro-box">
+
+        <div id="filtrosContainer" class="filtros-grid"></div>
+
+        <div class="filtros-grid">
+          <select id="dataPreset" onchange="presetData()">
+            <option value="">Período</option>
+            <option value="hoje">Hoje</option>
+            <option value="semana">Esta semana</option>
+            <option value="semana_passada">Semana passada</option>
+            <option value="mes">Este mês</option>
+            <option value="mes_passado">Mês passado</option>
+            <option value="custom">Personalizado</option>
+          </select>
+
+          <input type="date" id="dataInicio">
+          <input type="date" id="dataFim">
+        </div>
+
+        <div class="filtro-actions">
+          <button class="secondary" onclick="adicionarFiltro()">+ Filtro</button>
+
+          <select id="filtroOperador">
+            <option value="AND">AND</option>
+            <option value="OR">OR</option>
+          </select>
+
+          <button class="primary" onclick="aplicarFiltro()">Filtrar</button>
+          <button onclick="limparFiltros()">Limpar</button>
+        </div>
+
+      </div>
+
+      <!-- EXPORT -->
+      <div class="export-box">
+        <button class="primary" onclick="exportarExcel()">Exportar filtrados</button>
+      </div>
+
+    </div>
+
+    <!-- TABELA -->
+    <div class="table-container">
+
+      <div class="config-btn" onclick="toggleMenu()">⚙️</div>
+
+      <div class="config-menu" id="configMenu">
+
+        <h4>Dados</h4>
+        <label><input type="checkbox" class="col-toggle" data-col="email" checked>Email</label>
+        <label><input type="checkbox" class="col-toggle" data-col="telefone" checked>Telefone</label>
+        <label><input type="checkbox" class="col-toggle" data-col="createdAt" checked>Data</label>
+
+        <h4>UTM</h4>
+        <label><input type="checkbox" class="col-toggle" data-col="utm_source" checked>utm_source</label>
+        <label><input type="checkbox" class="col-toggle" data-col="utm_campaign" checked>utm_campaign</label>
+        <label><input type="checkbox" class="col-toggle" data-col="utm_content">utm_content</label>
+        <label><input type="checkbox" class="col-toggle" data-col="utm_term">utm_term</label>
+
+        <h4>First Click</h4>
+        <label><input type="checkbox" class="col-toggle" data-col="fc_utm_source">fc_utm_source</label>
+        <label><input type="checkbox" class="col-toggle" data-col="fc_utm_campaign">fc_utm_campaign</label>
+        <label><input type="checkbox" class="col-toggle" data-col="fc_utm_content">fc_utm_content</label>
+        <label><input type="checkbox" class="col-toggle" data-col="fc_utm_term">fc_utm_term</label>
+
+        <h4>Tracking</h4>
+        <label><input type="checkbox" class="col-toggle" data-col="fbclid">fbclid</label>
+        <label><input type="checkbox" class="col-toggle" data-col="gclid">gclid</label>
+
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th class="col-email sortable" data-campo="email">Email</th>
+            <th class="col-telefone sortable" data-campo="telefone">Telefone</th>
+            <th class="col-createdAt  sortable" data-campo="createAt">Data</th>
+
+            <th class="col-utm_source sortable" data-campo="utm_source">utm_source</th>
+            <th class="col-utm_campaign sortable" data-campo="utm_campaign">utm_campaign</th>
+            <th class="col-utm_content sortable" data-campo="utm_content">utm_content</th>
+            <th class="col-utm_term sortable" data-campo="utm_term">utm_term</th>
+
+            <th class="col-fc_utm_source sortable" data-campo="fc_utm_source">fc_utm_source</th>
+            <th class="col-fc_utm_campaign  sortable" data-campo="fc_utm_campaign">fc_utm_campaign</th>
+            <th class="col-fc_utm_content  sortable" data-campo="fc_utm_content">fc_utm_content</th>
+            <th class="col-fc_utm_term  sortable" data-campo="fc_utm_term">fc_utm_term</th>
+
+            <th class="col-fbclid  sortable" data-campo="fbclid">fbclid</th>
+            <th class="col-gclid  sortable" data-campo="gclid">gclid</th>
+          </tr>
+        </thead>
+
+        <tbody id="tabelaLeads"></tbody>
+      </table>
+
+      <div class="pagination" id="paginacao"></div>
+
+    </div>
+
+  </div>
+
+  <script type="module">
+
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getFirestore, collection, getDocs, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA98L4ZllE6uQTblveDqBz0Pk4YRgcNiV0",
+      authDomain: "the-leap-7fec0.firebaseapp.com",
+      projectId: "the-leap-7fec0"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let leads = [];
+    let listaAtual = [];
+    let paginaAtual = 1;
+    let itensPorPagina = 30;
+    let colunasVisiveis = {};
+
+    // LOGIN
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) return location.href = "login.html";
+
+      const userDoc = await getDoc(doc(db, "user", user.email.toLowerCase()));
+      if (!userDoc.exists()) return alert("Usuário sem cliente");
+
+      const cliente = userDoc.data().cliente;
+      const snap = await getDocs(collection(db, cliente));
+
+      leads = [];
+      snap.forEach(d => leads.push(d.data()));
+
+      renderTabela(leads);
+    });
+
+    // RENDER
+    function renderTabela(lista) {
+      listaAtual = lista;
+
+      const inicio = (paginaAtual - 1) * itensPorPagina;
+      const dados = lista.slice(inicio, inicio + itensPorPagina);
+
+      const tbody = document.getElementById("tabelaLeads");
+      tbody.innerHTML = "";
+
+      dados.forEach(l => {
+        tbody.innerHTML += `
+    <tr>
+      <td class="col-email">${l.email || "-"}</td>
+      <td class="col-telefone">${l.telefone || "-"}</td>
+      <td class="col-createdAt">${l.createdAt ? new Date(l.createdAt).toLocaleString() : "-"}</td>
+
+      <td class="col-utm_source">${l.utm_source || "-"}</td>
+      <td class="col-utm_campaign">${l.utm_campaign || "-"}</td>
+      <td class="col-utm_content">${l.utm_content || "-"}</td>
+      <td class="col-utm_term">${l.utm_term || "-"}</td>
+
+      <td class="col-fc_utm_source">${l.fc_utm_source || "-"}</td>
+      <td class="col-fc_utm_campaign">${l.fc_utm_campaign || "-"}</td>
+      <td class="col-fc_utm_content">${l.fc_utm_content || "-"}</td>
+      <td class="col-fc_utm_term">${l.fc_utm_term || "-"}</td>
+
+      <td class="col-fbclid">${l.fbclid || "-"}</td>
+      <td class="col-gclid">${l.gclid || "-"}</td>
+    </tr>`;
+      });
+
+      aplicarVisibilidadeColunas();
+      renderPaginacao(lista.length);
+    }
+
+    // PAGINAÇÃO
+    function renderPaginacao(total) {
+      const totalPaginas = Math.ceil(total / itensPorPagina);
+      const container = document.getElementById("paginacao");
+      container.innerHTML = "";
+
+      for (let i = 1; i <= totalPaginas; i++) {
+        const b = document.createElement("button");
+        b.innerText = i;
+        if (i === paginaAtual) b.classList.add("active");
+        b.onclick = () => { paginaAtual = i; renderTabela(listaAtual); }
+        container.appendChild(b);
+      }
+    }
+
+    // COLUNAS
+    document.querySelectorAll(".col-toggle").forEach(cb => {
+      colunasVisiveis[cb.dataset.col] = cb.checked;
+
+      cb.addEventListener("change", e => {
+        colunasVisiveis[e.target.dataset.col] = e.target.checked;
+        aplicarVisibilidadeColunas();
+      });
+    });
+
+    function aplicarVisibilidadeColunas() {
+      Object.keys(colunasVisiveis).forEach(col => {
+        document.querySelectorAll(".col-" + col).forEach(el => {
+          el.style.display = colunasVisiveis[col] ? "" : "none";
+        });
+      });
+    }
+
+    // MENU
+    window.toggleMenu = () => {
+      const m = document.getElementById("configMenu");
+      m.style.display = m.style.display === "block" ? "none" : "block";
+    };
+
+    // FILTRO
+    window.adicionarFiltro = () => {
+      const div = document.createElement("div");
+      div.className = "filtro-item";
+      div.innerHTML = `
+  <select>
+    <option value="email">Email</option>
+    <option value="telefone">Telefone</option>
+    <option value="utm_source">Source</option>
+    <option value="utm_campaign">Campanha</option>
+  </select>
+  <input placeholder="valor">
+  <button onclick="this.parentElement.remove()">❌</button>`;
+      document.getElementById("filtrosContainer").appendChild(div);
+    };
+
+    window.aplicarFiltro = () => {
+      const filtros = document.querySelectorAll(".filtro-item");
+      const op = document.getElementById("filtroOperador").value;
+
+      const filtrados = leads.filter(l => {
+        const res = Array.from(filtros).map(f => {
+          const campo = f.querySelector("select").value;
+          const valor = f.querySelector("input").value.toLowerCase();
+          return (l[campo] || "").toLowerCase().includes(valor);
+        });
+
+        return op === "AND" ? res.every(Boolean) : res.some(Boolean);
+      });
+
+      paginaAtual = 1;
+      renderTabela(filtrados);
+    };
+
+    window.limparFiltros = () => {
+      document.getElementById("filtrosContainer").innerHTML = "";
+      renderTabela(leads);
+    };
+
+    // EXPORT
+    window.exportarExcel = () => {
+      if (!listaAtual || listaAtual.length === 0) {
+        alert("Nenhum dado para exportar");
+        return;
+      }
+
+      const dados = listaAtual.map(l => ({
+        email: l.email || "",
+        telefone: l.telefone || "",
+        createdAt: l.createdAt ? new Date(l.createdAt).toLocaleString() : "",
+
+        utm_source: l.utm_source || "",
+        utm_campaign: l.utm_campaign || "",
+        utm_content: l.utm_content || "",
+        utm_term: l.utm_term || "",
+
+        fc_utm_source: l.fc_utm_source || "",
+        fc_utm_campaign: l.fc_utm_campaign || "",
+        fc_utm_content: l.fc_utm_content || "",
+        fc_utm_term: l.fc_utm_term || "",
+
+        fbclid: l.fbclid || "",
+        gclid: l.gclid || ""
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(dados);
+      const wb = XLSX.utils.book_new();
+
+      XLSX.utils.book_append_sheet(wb, ws, "Leads");
+      XLSX.writeFile(wb, "leads_filtrados.xlsx");
+    };
+
+    // DATA PRESET
+    window.presetData = () => {
+      const hoje = new Date();
+      document.getElementById("dataInicio").value = hoje.toISOString().slice(0, 10);
+    };
+
+    adicionarFiltro();
+    let ordenacao = { campo: null, asc: true };
+
+    document.querySelectorAll("th.sortable").forEach(th => {
+      th.addEventListener("click", () => {
+        const campo = th.dataset.campo;
+
+        if (ordenacao.campo === campo) {
+          ordenacao.asc = !ordenacao.asc;
+        } else {
+          ordenacao.campo = campo;
+          ordenacao.asc = true;
+        }
+
+        listaAtual.sort((a, b) => {
+          let valA = a[campo] || "";
+          let valB = b[campo] || "";
+
+          if (campo === "createdAt") {
+            valA = new Date(valA);
+            valB = new Date(valB);
+          }
+
+          if (valA < valB) return ordenacao.asc ? -1 : 1;
+          if (valA > valB) return ordenacao.asc ? 1 : -1;
+          return 0;
+        });
+
+        atualizarIndicador();
+        renderTabela(listaAtual);
+      });
+    });
+
+    function atualizarIndicador() {
+      document.querySelectorAll("th.sortable").forEach(th => {
+        th.classList.remove("sorted-asc", "sorted-desc");
+
+        if (th.dataset.campo === ordenacao.campo) {
+          th.classList.add(ordenacao.asc ? "sorted-asc" : "sorted-desc");
+        }
+      });
+    }
+  </script>
+
+</body>
+
+</html>

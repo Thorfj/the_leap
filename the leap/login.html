@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Login - The Leap</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f4f6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+
+    .container {
+      background: #fff;
+      padding: 40px;
+      border-radius: 12px;
+      width: 360px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+      text-align: center;
+    }
+
+    h2 {
+      margin-bottom: 5px;
+    }
+
+    p {
+      color: #777;
+      margin-bottom: 25px;
+    }
+
+    .input-group {
+      text-align: left;
+      margin-bottom: 15px;
+    }
+
+    label {
+      font-size: 14px;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    input {
+      width: 100%;
+      padding: 11px;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+      font-size: 14px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #1f7a3e;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+
+    button:hover {
+      background: #166534;
+    }
+
+    .footer {
+      margin-top: 15px;
+      font-size: 14px;
+    }
+
+    .footer a {
+      color: #1f7a3e;
+      text-decoration: none;
+    }
+
+    .error {
+      color: red;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    .loader {
+      display: none;
+      margin-top: 10px;
+      font-size: 13px;
+      color: #555;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+    <h2>Bem-vindo de volta</h2>
+    <p>Faça login no The Leap</p>
+
+    <div class="input-group">
+      <label>Email</label>
+      <input type="email" id="email" placeholder="voce@empresa.com">
+    </div>
+
+    <div class="input-group">
+      <label>Senha</label>
+      <input type="password" id="password" placeholder="********">
+    </div>
+
+    <button onclick="login()">Entrar</button>
+
+    <div class="loader" id="loader">Entrando...</div>
+    <div class="error" id="error"></div>
+
+    <div class="footer">
+      Não tem uma conta? <a href="register.html">Criar conta</a>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      setPersistence,
+      browserLocalPersistence
+    } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+    // 🔥 CONFIG DO SEU FIREBASE
+    const firebaseConfig = {
+      apiKey: "AIzaSyA98L4ZllE6uQTblveDqBz0Pk4YRgcNiV0",
+      authDomain: "the-leap-7fec0.firebaseapp.com",
+      databaseURL: "https://the-leap-7fec0-default-rtdb.firebaseio.com",
+      projectId: "the-leap-7fec0",
+      storageBucket: "the-leap-7fec0.firebasestorage.app",
+      messagingSenderId: "338869355649",
+      appId: "1:338869355649:web:580e679d91091020fff980"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // 🔐 Mantém usuário logado
+    setPersistence(auth, browserLocalPersistence);
+
+    // 🚀 FUNÇÃO DE LOGIN
+    window.login = async function () {
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      const errorDiv = document.getElementById("error");
+      const loader = document.getElementById("loader");
+
+      errorDiv.innerText = "";
+      loader.style.display = "block";
+
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // ❌ NÃO CRIA MAIS NENHUMA COLEÇÃO NO FIRESTORE
+
+        // 🚀 Redireciona para dashboard
+        window.location.href = "dashboard.html";
+
+      } catch (error) {
+        loader.style.display = "none";
+
+        if (error.code === "auth/user-not-found") {
+          errorDiv.innerText = "Usuário não encontrado";
+        } else if (error.code === "auth/wrong-password") {
+          errorDiv.innerText = "Senha incorreta";
+        } else if (error.code === "auth/invalid-email") {
+          errorDiv.innerText = "Email inválido";
+        } else {
+          errorDiv.innerText = "Erro ao fazer login";
+        }
+
+        console.error(error);
+      }
+    };
+  </script>
+
+</body>
+
+</html>
